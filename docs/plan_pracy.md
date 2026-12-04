@@ -1,0 +1,30 @@
+# Plan pracy
+
+Termin oddania: **18.12.2026** (e-mail do prowadzącego przed tym dniem).
+Praca zdalna; każdy w swoim pliku i na swojej gałęzi, scalanie przez pull request.
+
+## Krok 0 — 05.12, krótka rozmowa online (wszyscy)
+
+- [ ] Każdy ma dostęp do repozytorium i do folderu na Dysku Google.
+- [ ] Akceptacja kontraktu z `README.md`: kody kart, format CSV, funkcje łączące moduły.
+- [ ] Każdy tworzy swoją gałąź: `wykrywanie`, `rozpoznawanie`, `gra`.
+
+## Terminy
+
+| Data | Kto | Co |
+|---|---|---|
+| 08.12 | Mykhailo | Zdjęcia strojeniowe (6 rozdań, talia, poza warunkami) na Dysku; `etykiety/*.csv` w repo |
+| 10.12 | Mykhailo | Zdjęcia testowe (4 rozdania, inny dzień) na Dysku; nikt ich nie otwiera do 16.12 |
+| 10.12 | Hubert | `wytnij_narozniki` i `wytnij_narozniki_talii` działają na zdjęciach strojeniowych |
+| 14.12 | Hubert | Przypisanie graczy, błędy wykrywania na zdjęciach poza warunkami |
+| 14.12 | Mykhailo | `rozpoznaj`: `matchTemplate` i sieci Keras porównane na walidacji |
+| 14.12 | Nazar | `policz_rozdanie` i `prognoza` sprawdzone na `etykiety/*.csv` |
+| 16.12 | Mykhailo | Integracja w `notatnik.ipynb`, jeden przebieg na teście |
+| 17.12 | wszyscy | Analiza błędów swojego modułu, slajdy swojej części |
+| 18.12 | Mykhailo | Oddanie projektu |
+
+## Kto na kogo czeka
+
+- Hubert czeka na zdjęcia strojeniowe (08.12).
+- Mykhailo czeka na narożniki od Huberta (10.12).
+- Nazar nie czeka na nikogo: zaczyna od wymyślonych rozdań, potem sprawdza na `etykiety/*.csv`.

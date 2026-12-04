@@ -1,0 +1,7 @@
+dane/
+modele/
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+*.keras
+*.h5

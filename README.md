@@ -1,0 +1,96 @@
+# Licznik punktów i prognoza wyniku w grze w tysiąca na podstawie zdjęć
+
+**Autorzy:** Mykhailo Kapustianyk, Hubert Jędruchniewicz, Nazar Malizderskiy
+**Przedmiot:** Wizja komputerowa, grupa ISI 2.3
+
+Po każdej lewie robione jest zdjęcie trzech kart na stole.
+Program rozpoznaje karty, przypisuje je graczom, wyznacza zwycięzcę lewy i liczy punkty rozdania.
+Szczegóły: `docs/karta_projektu.pdf`, `docs/plan_oceny.pdf`, `docs/podzial_zadan.pdf`.
+
+## Struktura
+
+```
+wykrywanie.py      zdjęcie -> narożniki kart graczy A, B, C   (Hubert)
+rozpoznawanie.py   narożnik -> kod karty                     (Mykhailo)
+gra.py             8 lew -> zwycięzcy, meldunki, punkty      (Nazar)
+notatnik.ipynb     integracja, ewaluacja, pokaz              (Mykhailo)
+notatniki/         strojenie i błędy każdego modułu: wykrywanie, rozpoznawanie, gra
+etykiety/          prawdziwe karty i protokół rozdań (CSV)
+docs/              karta projektu, plan oceny, podział, plan pracy
+wyniki/            tabele i wykresy z ewaluacji
+dane/, modele/     tylko lokalnie, kopia z Dysku Google (poza git)
+```
+
+## Kontrakt
+
+### Kody kart
+
+Kod = wartość + kolor, np. `AH` (as kier), `10S` (dziesiątka pik), `QD` (dama karo).
+
+- Wartości: `9`, `10`, `J` (walet), `Q` (dama), `K` (król), `A` (as).
+- Kolory: `H` (kier), `D` (karo), `C` (trefl), `S` (pik).
+- Gracze: `A` (robi zdjęcie, dół kadru), `B` (lewa strona), `C` (prawa strona).
+
+### Pliki zdjęć (Dysk Google → lokalnie `dane/`)
+
+- `dane/strojenie/r01_l1.jpg`: rozdanie 01, lewa 1; rozdania 01–06.
+- `dane/strojenie/talia_01.jpg`: rozłożona talia; 4 rzędy (H, D, C, S) po 6 kart (9, 10, J, Q, K, A).
+- `dane/test/r07_l1.jpg`: rozdania 07–10.
+- `dane/poza_warunkami/inna_talia_01.jpg`, `nachodzace_01.jpg`, `kat_01.jpg`, `jasne_tlo_01.jpg`.
+
+### `etykiety/zdjecia.csv`: karty na każdym zdjęciu lewy
+
+```
+plik,zbior,rozdanie,lewa,A,B,C
+r01_l1.jpg,strojenie,1,1,AH,10H,9S
+```
+
+### `etykiety/rozdania.csv`: protokół rozdania
+
+```
+rozdanie,zbior,rozgrywajacy,deklaracja,meldunki,punkty_A,punkty_B,punkty_C
+1,strojenie,A,120,A:H;B:S,120,30,20
+```
+
+`meldunki`: `gracz:kolor` rozdzielone `;`, puste, gdy brak.
+`punkty_*`: wynik rozdania policzony ręcznie (rozgrywający ±deklaracja, pozostali zaokrągleni do 10).
+
+### Funkcje łączące moduły
+
+```python
+# wykrywanie.py
+ROZMIAR_NAROZNIKA = (50, 120)                     # szerokość, wysokość; stroi Hubert
+wytnij_narozniki(obraz) -> {"A": naroznik, "B": naroznik, "C": naroznik}
+wytnij_narozniki_talii(obraz) -> [24 narożniki w kolejności rzędów talii]
+# naroznik: obraz w skali szarości, uint8, rozmiar ROZMIAR_NAROZNIKA
+
+# rozpoznawanie.py
+rozpoznaj(naroznik) -> "10H"
+
+# gra.py
+policz_rozdanie(lewy, rozgrywajacy="A", deklaracja=None, meldunki=None) -> dict
+prognoza(lewy_dotychczas, rozgrywajacy, deklaracja, n=1000) -> {"srednie": {...}, "szansa": 0.62}
+# meldunki: lista [("A", "H"), ...] albo None (wtedy wykrywane)
+# lewy: lista 8 słowników {"A": "AH", "B": "10H", "C": "9S"}
+# pierwszą lewę zaczyna rozgrywający, kolejne zwycięzca poprzedniej
+```
+
+`policz_rozdanie` zwraca słownik z kluczami: `zwyciezcy` (8 × `"A"`/`"B"`/`"C"`), `meldunki`, `atut`, `punkty_po_lewach`, `punkty` (wynik rozdania).
+
+## Uruchomienie
+
+```
+pip install -r requirements.txt
+```
+
+Skopiować foldery z Dysku Google do `dane/` i `modele/`, potem uruchomić `notatnik.ipynb` od góry do dołu.
+
+## Użycie narzędzi AI
+
+Kod napisano z pomocą narzędzi AI. Każdy autor rozumie i potrafi wyjaśnić swoją część.
+
+## Źródła
+
+Każdy zapożyczony fragment kodu ma w komentarzu adres źródła; zbiorcza lista poniżej.
+
+-
