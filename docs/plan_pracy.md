@@ -16,6 +16,7 @@ Praca zdalna; każdy w swoim pliku i na swojej gałęzi, scalanie przez pull req
 | 08.12 | Mykhailo | Zdjęcia strojeniowe (6 rozdań, talia, poza warunkami) na Dysku; `etykiety/*.csv` w repo |
 | 10.12 | Mykhailo | Zdjęcia testowe (4 rozdania, inny dzień) na Dysku; nikt ich nie otwiera do 16.12 |
 | 10.12 | Hubert | `wytnij_narozniki` i `wytnij_narozniki_talii` działają na zdjęciach strojeniowych |
+| 12.12 | Hubert | Zdjęcia swoją talią według instrukcji od Mykhaila (`poza_warunkami/inna_talia/`) |
 | 14.12 | Hubert | Przypisanie graczy, błędy wykrywania na zdjęciach poza warunkami |
 | 14.12 | Mykhailo | `rozpoznaj`: `matchTemplate` i sieci Keras porównane na walidacji |
 | 14.12 | Nazar | `policz_rozdanie` i `prognoza` sprawdzone na `etykiety/*.csv` |

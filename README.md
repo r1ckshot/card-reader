@@ -36,7 +36,7 @@ Kod = wartość + kolor, np. `AH` (as kier), `10S` (dziesiątka pik), `QD` (dama
 - `dane/strojenie/r01_l1.jpg`: rozdanie 01, lewa 1; rozdania 01–06.
 - `dane/strojenie/talia_01.jpg`: rozłożona talia; 4 rzędy (H, D, C, S) po 6 kart (9, 10, J, Q, K, A).
 - `dane/test/r07_l1.jpg`: rozdania 07–10.
-- `dane/poza_warunkami/inna_talia_01.jpg`, `nachodzace_01.jpg`, `kat_01.jpg`, `jasne_tlo_01.jpg`.
+- `dane/poza_warunkami/inna_talia/r01_l1.jpg`, `nachodzace_01.jpg`, `kat_01.jpg`, `jasne_tlo_01.jpg`.
 
 ### `etykiety/zdjecia.csv`: karty na każdym zdjęciu lewy
 

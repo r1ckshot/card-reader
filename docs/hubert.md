@@ -21,9 +21,16 @@
 6. Strojenie tylko na `dane/strojenie/`: próg, dokładność przybliżenia konturu, minimalne pole, rozmiar narożnika. Wybrane wartości zapisać w notatniku.
 7. Zdjęcia `dane/poza_warunkami/`: ile kart wykryto w każdej grupie i przykłady porażek. To jest analiza słabych stron na prezentację.
 
+## Zdjęcia Twoją talią
+
+Twoja talia (inny kolor i wizerunki) to „druga talia” do analizy słabych stron modelu.
+Po 08.12 dostaniesz od Mykhaila instrukcję krok po kroku: 1–2 rozdania i 2 zdjęcia talii w siatce, do `dane/poza_warunkami/inna_talia/`.
+Te zdjęcia nie idą do uczenia, tylko do sprawdzenia, jak model radzi sobie z inną talią.
+
 ## Terminy
 
 - **10.12:** obie funkcje działają na zdjęciach strojeniowych. Na to czeka Mykhailo (uczy na narożnikach).
+- **12.12:** zdjęcia Twoją talią na Dysku.
 - **14.12:** przypisanie graczy sprawdzone, błędy na zdjęciach poza warunkami opisane.
 
 ## Gotowe, gdy
