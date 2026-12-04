@@ -13,6 +13,8 @@
 
 ## Kroki
 
+Start od razu: kilka własnych zdjęć trzech kart na ciemnym tle wystarczy do pisania kodu. Strojenie dopiero na zdjęciach z `dane/strojenie/` (od 08.12).
+
 1. Progowanie Otsu i kontury (laboratorium 3); kontury przybliżone czworokątem `approxPolyDP`, odrzucenie małych pól (laboratorium 5).
 2. Uporządkowanie czterech rogów i `warpPerspective` do stałego rozmiaru karty w pionie.
 3. Wycięcie lewego górnego narożnika z wartością i kolorem, zmiana rozmiaru na `ROZMIAR_NAROZNIKA`.

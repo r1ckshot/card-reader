@@ -16,6 +16,7 @@ The contract between modules (card codes, CSV format, function signatures) is in
 
 ## Rules
 - Work only in your own module file and notebook, on your own branch (`wykrywanie`, `rozpoznawanie`, `gra`). Merge to `main` via pull request; Mykhailo merges.
+- When a step from `docs/plan_pracy.md` is done, tick it (`- [x]`) in the same pull request.
 - Do not change a contract function signature or the CSV format alone. Propose the change to the team first, then update `README.md`.
 - Never tune anything on `dane/test/`. The test set is run once, at the end, by the integrator. Tuning uses only `dane/strojenie/` (validation = 1 hand, split by hand, not by photo).
 - Keep the code simple and close to the course labs (OpenCV: `threshold` with Otsu, `findContours`, `approxPolyDP`, `getPerspectiveTransform`, `warpPerspective`, `matchTemplate`; Keras `Sequential`). Plain Python for game logic.
