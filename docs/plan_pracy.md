@@ -3,10 +3,10 @@
 Termin oddania: **18.12.2026** (e-mail do prowadzącego przed tym dniem).
 Praca zdalna; każdy w swoim pliku i na swojej gałęzi, scalanie przez pull request.
 
-## Krok 0 — 05.12, krótka rozmowa online (wszyscy)
+## Krok 0 — do 05.12 (wszyscy)
 
 - [ ] Każdy ma dostęp do repozytorium i do folderu na Dysku Google.
-- [ ] Akceptacja kontraktu z `README.md`: kody kart, format CSV, funkcje łączące moduły.
+- [ ] Każdy potwierdza na czacie kontrakt z `README.md` (kody kart, format CSV, funkcje łączące moduły) albo zgłasza uwagi.
 - [ ] Każdy tworzy swoją gałąź: `wykrywanie`, `rozpoznawanie`, `gra`.
 
 ## Terminy
