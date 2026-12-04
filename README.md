@@ -77,13 +77,23 @@ prognoza(lewy_dotychczas, rozgrywajacy, deklaracja, n=1000) -> {"srednie": {...}
 
 `policz_rozdanie` zwraca słownik z kluczami: `zwyciezcy` (8 × `"A"`/`"B"`/`"C"`), `meldunki`, `atut`, `punkty_po_lewach`, `punkty` (wynik rozdania).
 
+## Dane
+
+Zdjęcia i modele są na Dysku Google, poza git: https://drive.google.com/drive/folders/1N9GXwkw7fyeAatzJBrn7r78PwgHhYzrz?usp=sharing
+
+1. Na Dysku: prawy przycisk na folderze `wizja_projekt` → „Pobierz” (zip).
+2. Rozpakować tak, żeby `dane/` i `modele/` leżały bezpośrednio w katalogu repozytorium (`card-reader/dane/strojenie/...`).
+3. Po każdej zmianie na Dysku pobrać ponownie.
+
+Zdjęcia testowe (`dane/test/`) pojawią się na Dysku dopiero 16.12.
+
 ## Uruchomienie
 
 ```
 pip install -r requirements.txt
 ```
 
-Skopiować foldery z Dysku Google do `dane/` i `modele/`, potem uruchomić `notatnik.ipynb` od góry do dołu.
+Pobrać dane (sekcja wyżej), potem uruchomić `notatnik.ipynb` od góry do dołu.
 
 ## Użycie narzędzi AI
 
