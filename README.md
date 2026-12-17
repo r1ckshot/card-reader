@@ -15,7 +15,7 @@ rozpoznawanie.py   narożnik -> kod karty                     (Mykhailo)
 gra.py             8 lew -> zwycięzcy, meldunki, punkty      (Nazar)
 notatnik.ipynb     integracja, ewaluacja, pokaz              (Mykhailo)
 notatniki/         strojenie i błędy każdego modułu: wykrywanie, rozpoznawanie, gra
-etykiety/          prawdziwe karty i protokół rozdań (CSV)
+etykiety/          prawdziwe karty i protokół rozdań (CSV; etykiety testowe tylko u Mykhaila)
 docs/              karta projektu, plan oceny, podział, plan pracy
 wyniki/            tabele i wykresy z ewaluacji
 dane/, modele/     tylko lokalnie, kopia z Dysku Google (poza git)
@@ -36,7 +36,8 @@ Kod = wartość + kolor, np. `AH` (as kier), `10S` (dziesiątka pik), `QD` (dama
 - `dane/strojenie/r01_l1.jpg`: rozdanie 01, lewa 1; rozdania 01–06.
 - `dane/strojenie/talia_01.jpg`: rozłożona talia; 4 rzędy (H, D, C, S) po 6 kart (9, 10, J, Q, K, A).
 - `dane/test/r07_l1.jpg`: rozdania 07–10.
-- `dane/poza_warunkami/inna_talia/r01_l1.jpg`, `nachodzace_01.jpg`, `kat_01.jpg`, `jasne_tlo_01.jpg`.
+- `dane/poza_warunkami/`: `nachodzace_01.jpg`, `kat_01.jpg`, `jasne_tlo_01.jpg`.
+- `dane/poza_warunkami/inna_talia/`: `r11_l1.jpg` (rozdanie 11, druga talia), `talia_01.jpg`, `talia_02.jpg`.
 
 ### `etykiety/zdjecia.csv`: karty na każdym zdjęciu lewy
 
@@ -85,7 +86,7 @@ Zdjęcia i modele są na Dysku Google, poza git: https://drive.google.com/drive/
 2. Rozpakować tak, żeby `dane/` i `modele/` leżały bezpośrednio w katalogu repozytorium (`card-reader/dane/strojenie/...`).
 3. Po każdej zmianie na Dysku pobrać ponownie.
 
-Zdjęcia testowe (`dane/test/`) pojawią się na Dysku dopiero 16.12.
+Zdjęć testowych (`dane/test/`) nie ma na Dysku; test uruchamia raz Mykhailo na końcu.
 
 ## Uruchomienie
 

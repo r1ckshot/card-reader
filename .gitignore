@@ -5,3 +5,4 @@ __pycache__/
 .venv/
 *.keras
 *.h5
+etykiety_test/

@@ -1,1 +1,8 @@
 rozdanie,zbior,rozgrywajacy,deklaracja,meldunki,punkty_A,punkty_B,punkty_C
+1,strojenie,A,120,B:C,-120,80,80
+2,strojenie,B,120,,30,-120,40
+3,strojenie,C,100,B:C;A:H,190,90,-100
+4,strojenie,A,110,A:S,-110,10,50
+5,strojenie,B,110,,20,-110,70
+6,strojenie,C,100,C:H,70,0,100
+11,inna_talia,A,100,A:H,100,20,70
