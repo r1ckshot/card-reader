@@ -15,7 +15,7 @@ Praca zdalna; każdy w swoim pliku i na swojej gałęzi, scalanie przez pull req
 - [ ] **17.12 · Mykhailo:** zdjęcia strojeniowe i poza warunkami na Dysku; `etykiety/*.csv` w repo. Zdjęć testowych nie wysyłamy.
 - [ ] **19.12 · Hubert:** `wytnij_narozniki_talii` działa na zdjęciach talii (to blokuje Mykhaila).
 - [ ] **22.12 · Hubert:** `wytnij_narozniki` działa na lewach ze strojenia.
-- [ ] **22.12 · Nazar:** `policz_rozdanie` i `prognoza` sprawdzone na `etykiety/*.csv`.
+- [x] **22.12 · Nazar:** `policz_rozdanie` i `prognoza` sprawdzone na `etykiety/*.csv`.
 - [ ] **23.12 · Hubert:** przypisanie graczy, błędy wykrywania na zdjęciach poza warunkami, zdjęcia swoją talią (`poza_warunkami/inna_talia/`).
 - [ ] **23.12 · Mykhailo:** `rozpoznaj`: `matchTemplate` i sieci Keras porównane na walidacji.
 - [ ] **24.12 · Mykhailo:** integracja w `notatnik.ipynb`.
