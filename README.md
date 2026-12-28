@@ -19,7 +19,7 @@ notatniki/         strojenie i błędy każdego modułu: wykrywanie, rozpoznawan
 etykiety/          prawdziwe karty i protokół rozdań (CSV; etykiety testowe tylko u Mykhaila)
 docs/              karta projektu, plan oceny, podział, plan pracy
 wyniki/            tabele i wykresy z ewaluacji
-dane/, modele/     tylko lokalnie, kopia z Dysku Google (poza git)
+dane/, modele/     tylko lokalnie, kopia z Dysku Google (w git tylko modele/wzorce.npz)
 ```
 
 ## Kontrakt
@@ -93,7 +93,7 @@ Zdjęć testowych (`dane/test/`) nie ma na Dysku; test uruchamia raz Mykhailo na
 ## Uruchomienie
 
 ```
-pip install -r requirements.txt
+pip install -r requirements-notatniki.txt
 ```
 
 Pobrać dane (sekcja wyżej), potem uruchomić `notatnik.ipynb` od góry do dołu.
@@ -101,13 +101,14 @@ Pobrać dane (sekcja wyżej), potem uruchomić `notatnik.ipynb` od góry do doł
 ### Tablica wyników na żywo
 
 ```
+pip install -r requirements.txt
 python -m streamlit run app.py
 ```
 
-1. Komputer i telefon są w tej samej sieci (np. telefon udostępnia internet komputerowi).
-2. Na komputerze otworzyć http://localhost:8501, telefonem zeskanować kod QR.
-3. Na telefonie: nowe rozdanie, potem po każdej lewie zdjęcie, sprawdzenie kart i „Zatwierdź lewę”.
-4. Tablica na komputerze odświeża się sama. Zdjęcia i przebieg gry zapisują się w `dane/gra/`.
+1. Lokalnie komputer i telefon są w tej samej sieci (np. telefon udostępnia internet komputerowi). Na Streamlit Community Cloud sieci mogą być różne.
+2. Na komputerze otworzyć http://localhost:8501, telefonem zeskanować kod QR. Kod gry jest już w adresie, każdy komputer dostaje własną grę.
+3. Na telefonie: nowe rozdanie, potem po każdej lewie jedno zdjęcie, sprawdzenie kart i „Zatwierdź lewę”.
+4. Tablica na komputerze odświeża się sama. Zdjęcia i przebieg gry zapisują się w `dane/gra/<kod>/`.
 
 Karty muszą leżeć na ciemnym, jednolitym tle, bez nachodzenia; karta gracza A na dole zdjęcia.
 

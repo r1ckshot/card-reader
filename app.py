@@ -2,23 +2,27 @@
 
 Uruchomienie: python -m streamlit run app.py
 Komputer pokazuje tablicę, telefon (adres z kodu QR) robi zdjęcia i zatwierdza lewy.
-Obie strony łączy folder dane/gra/: telefon zapisuje, komputer odczytuje co 2 sekundy.
+Każda gra ma własny kod w adresie, więc kilka stołów może grać jednocześnie.
+Obie strony łączy folder dane/gra/<kod>/: telefon zapisuje, komputer odczytuje co 2 sekundy.
 """
 
 import base64
 import io
 import json
 import random
+import re
+import secrets
 import socket
 from datetime import datetime
 from html import escape
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import cv2
 import matplotlib
-import matplotlib.pyplot as plt
 import numpy as np
 import streamlit as st
+from matplotlib.figure import Figure
 from PIL import Image, ImageDraw, ImageFont
 
 from gra import _PREMIA, policz_rozdanie, prognoza
@@ -29,6 +33,7 @@ GRACZE = ["A", "B", "C"]
 ZNAKI = {"H": "♥", "D": "♦", "C": "♣", "S": "♠"}
 TALIA = [w + k for k in KOLORY for w in WARTOSCI]
 FOLDER = Path(__file__).parent / "dane" / "gra"
+ZNAKI_KODU = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # bez I, L, O, 0, 1, bo łatwo je pomylić
 CZCIONKA = Path(matplotlib.get_data_path()) / "fonts" / "ttf" / "DejaVuSans-Bold.ttf"  # ma znaki kart
 
 STYL = """<style>
@@ -62,6 +67,11 @@ STYL = """<style>
 .karta.czerwona {color: #c3202f}
 .karta.bierze {border-color: #f2c14e; box-shadow: 0 0 0 2px #f2c14e}
 .karta.pusta {background: #17523d; opacity: .5}
+/* nowe zdjęcie, a po nim trzy nowe karty; strona zmienia się tylko po nowej lewie, więc ruch jest jeden raz */
+@keyframes pojaw {from {opacity: 0; transform: scale(.94)} to {opacity: 1; transform: none}}
+@keyframes poloz {from {opacity: 0; transform: translateY(-.7em) scale(1.15)} to {opacity: 1; transform: none}}
+.zdjecie, .koniec {animation: pojaw .6s ease-out both}
+.karta.nowa {animation: poloz .4s ease-out both}
 .karta small {color: #1b1b1b; font-weight: 600; font-size: .65em; position: relative; top: -.11em}
 </style>"""
 
@@ -77,9 +87,15 @@ STYL_TELEFONU = """<style>
 
 # --- stan gry na dysku ---
 
+def kod_gry():
+    """Kod gry z adresu strony albo None; wzór pilnuje, żeby adres nie wskazał innego folderu"""
+    kod = st.query_params.get("gra", "")
+    return kod if re.fullmatch(f"[{ZNAKI_KODU}]{{6}}", kod) else None
+
+
 def aktualna_gra():
-    """Folder najnowszego rozdania albo None"""
-    gry = sorted(FOLDER.glob("*/stan.json"))  # nazwa folderu to data, więc ostatni jest najnowszy
+    """Folder najnowszego rozdania w tej grze albo None"""
+    gry = sorted((FOLDER / kod_gry()).glob("*/stan.json"))  # nazwa folderu to data, więc ostatni jest najnowszy
     return gry[-1].parent if gry else None
 
 
@@ -93,36 +109,28 @@ def zapisz(gra, stan):
     tymczasowy.replace(gra / "stan.json")  # komputer nigdy nie przeczyta połowy pliku
 
 
+def zgloszone(stan):
+    return [(g, kolor) for g, kolor, _ in stan["meldunki"]]  # trzecia wartość to numer lewy
+
+
 def policz(stan):
-    meldunki = [(g, kolor) for g, kolor, _ in stan["meldunki"]]  # trzecia wartość to numer lewy
-    return policz_rozdanie(stan["lewy"], stan["rozgrywajacy"], stan["deklaracja"], meldunki)
+    return policz_rozdanie(stan["lewy"], stan["rozgrywajacy"], stan["deklaracja"], zgloszone(stan))
 
 
-@st.cache_data
-def szansa(lewy, rozgrywajacy, deklaracja, meldunki):
+def szansa(stan):
     """Szansa ugrania deklaracji w procentach albo None, gdy zagrania przeczą zasadom"""
-    random.seed(1)  # ta sama lewa zawsze daje ten sam punkt wykresu
+    dane = stan["lewy"], stan["rozgrywajacy"], stan["deklaracja"]
+    random.seed(1)  # te same karty zawsze dają ten sam punkt wykresu
     try:
-        return 100 * prognoza(lewy, rozgrywajacy, deklaracja, meldunki=meldunki)["szansa"]
+        prognoza(*dane, n=10, meldunki=zgloszone(stan))  # sprzeczne karty odpadają po 2000 losowań, nie po 200 000
+        return 100 * prognoza(*dane, meldunki=zgloszone(stan))["szansa"]
     except ValueError:
         return None
 
 
-def szanse(stan):
-    """Szansa po każdej lewie; meldunek liczy się dopiero od lewy, w której go zgłoszono"""
-    wyniki = []
-    for k in range(1, len(stan["lewy"]) + 1):
-        zgloszone = [(g, kolor) for g, kolor, nr in stan["meldunki"] if nr <= k]
-        s = szansa(stan["lewy"][:k], stan["rozgrywajacy"], stan["deklaracja"], zgloszone)
-        if s is None:
-            break
-        wyniki.append(s)
-    return wyniki
-
-
 # --- zdjęcie ---
 
-@st.cache_data
+@st.cache_data(max_entries=4, show_spinner="Rozpoznaję karty")  # jedno duże zdjęcie zajmuje w pamięci ok. 36 MB
 def odczytaj(dane, obrot):
     """Plik zdjęcia -> (obraz, karty graczy albo None, komunikat)"""
     obraz = cv2.imdecode(np.frombuffer(dane, np.uint8), cv2.IMREAD_COLOR)
@@ -180,10 +188,10 @@ def formularz_nowej_gry():
         kto = st.radio("Kto wygrał licytację?", GRACZE, horizontal=True, format_func=lambda g: f"Gracz {g}")
         ile = st.number_input("Deklaracja", 100, 360, 100, step=10)
         if st.form_submit_button("Zaczynamy", type="primary", width="stretch"):
-            gra = FOLDER / datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+            gra = FOLDER / kod_gry() / datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
             gra.mkdir(parents=True)
             zapisz(gra, {"imiona": {"A": a or "A", "B": b or "B", "C": c or "C"}, "rozgrywajacy": kto,
-                         "deklaracja": ile, "lewy": [], "meldunki": []})
+                         "deklaracja": ile, "lewy": [], "meldunki": [], "szanse": []})
             st.session_state["nowa_gra"] = False
             st.rerun()
 
@@ -240,6 +248,7 @@ def nowa_lewa(gra, stan):
         stan["lewy"].append(lewa)
         if meldunek:
             stan["meldunki"].append([wychodzi, kolor, nr])
+        stan["szanse"].append(szansa(stan))  # liczone raz tutaj, komputer tylko pokazuje
         zapisz(gra, stan)
         st.rerun()
 
@@ -263,6 +272,7 @@ def widok_telefonu():
     if stan["lewy"] and st.button("Cofnij ostatnią lewę", width="stretch"):
         nr = len(stan["lewy"])
         stan["lewy"].pop()
+        stan["szanse"].pop()
         stan["meldunki"] = [m for m in stan["meldunki"] if m[2] < nr]
         zapisz(gra, stan)
         st.rerun()
@@ -274,10 +284,14 @@ def widok_telefonu():
 # --- komputer ---
 
 def adres_telefonu():
+    adres = urlsplit(st.context.url)
+    koncowka = f"/?widok=telefon&gra={kod_gry()}"
+    if adres.hostname not in ("localhost", "127.0.0.1"):
+        return f"{adres.scheme}://{adres.netloc}{koncowka}"  # strona w internecie: ten sam adres dla telefonu
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as gniazdo:
         gniazdo.connect(("192.0.2.1", 80))  # nic nie wysyła, tylko wybiera kartę sieciową komputera
         ip = gniazdo.getsockname()[0]
-    return f"http://{ip}:{st.get_option('server.port')}/?widok=telefon"
+    return f"http://{ip}:{adres.port}{koncowka}"
 
 
 def kod_qr():
@@ -297,7 +311,8 @@ def html_naglowka(stan, wynik):
     ile = len(stan["lewy"])
     if ile < 8:
         atut = f"atut {ZNAKI[wynik['atut']]}" if wynik and wynik["atut"] else "bez atutu"
-        return f'<div class="info"><span>Lewa {ile} z 8</span><span>{atut}</span></div>'
+        return (f'<div class="info"><span>Teraz lewa {ile + 1}: dodaj zdjęcie telefonem</span>'
+                f'<span>{atut}</span></div>')
     g, deklaracja = stan["rozgrywajacy"], stan["deklaracja"]
     zebrane = wynik["punkty_po_lewach"][-1][g]
     slowo = "ugrywa" if zebrane >= deklaracja else "nie ugrywa"
@@ -339,15 +354,20 @@ def html_lew(stan, wynik):
             kod = stan["lewy"][nr - 1][g]
             klasy = "karta" + (" czerwona" if kod[-1] in "HD" else "")
             klasy += " bierze" if wynik["zwyciezcy"][nr - 1] == g else ""
+            nowa = nr == len(stan["lewy"])
+            klasy += " nowa" if nowa else ""
+            styl = f' style="animation-delay: {0.5 + 0.2 * GRACZE.index(g):.1f}s"' if nowa else ""
             premia = f"<small>+{premie[g, nr]}</small>" if (g, nr) in premie else ""
-            pola += f'<div class="{klasy}">{ladna(kod)}{premia}</div>'
+            pola += f'<div class="{klasy}"{styl}>{ladna(kod)}{premia}</div>'
     return f'<div class="lewy">{pola}</div>'
 
 
+@st.cache_data(max_entries=100, show_spinner=False)  # ten sam plik co 2 sekundy, więc strona się nie przerysowuje
 def wykres_szansy(wartosci, wysokosc):
     """Szansa po każdej lewie -> wykres SVG"""
-    plt.rcParams["font.family"] = ["Segoe UI", "DejaVu Sans"]
-    fig, ax = plt.subplots(figsize=(8, wysokosc), layout="constrained")
+    matplotlib.rcParams["font.family"] = ["Segoe UI", "DejaVu Sans"]
+    fig = Figure(figsize=(8, wysokosc), layout="constrained")  # bez pyplot, bo kilka gier rysuje naraz
+    ax = fig.subplots()
     lewy = range(1, len(wartosci) + 1)
     ax.fill_between(lewy, wartosci, color="#f2c14e", alpha=0.18, linewidth=0)
     ax.plot(lewy, wartosci, "o-", color="#f2c14e", linewidth=3.5, markersize=10,
@@ -370,7 +390,6 @@ def wykres_szansy(wartosci, wysokosc):
         linia.set_clip_on(False)  # punkt na 0% nie jest ucięty przez brzeg wykresu
     plik = io.BytesIO()
     fig.savefig(plik, format="svg", transparent=True)
-    plt.close(fig)
     return plik.getvalue()
 
 
@@ -379,7 +398,7 @@ def tablica():
     gra = aktualna_gra()
     if gra is None:
         adres, kod = kod_qr()
-        st.html(f'<div class="ekran"><div class="qr"><h1>Tysiąc</h1><p>Zeskanuj telefonem w tej samej sieci '
+        st.html(f'<div class="ekran"><div class="qr"><h1>Tysiąc</h1><p>Zeskanuj kod telefonem '
                 f'i zacznij rozdanie.</p>{html_obrazu(kod, "png")}<p>{adres}</p></div></div>')
         return
     stan = wczytaj(gra)
@@ -390,7 +409,7 @@ def tablica():
     else:
         adres, kod = kod_qr()
         lewa_strona = f'<div class="qr"><p>Telefon:</p>{html_obrazu(kod, "png")}<p>{adres}</p></div>'
-    wartosci = szanse(stan)
+    wartosci = [w for w in stan["szanse"] if w is not None]
     procent = f"{wartosci[-1]:.0f}%" if wartosci else ""
     wysokosc = 2.6 if ile < 8 else 1.4  # na końcu wyniki zajmują więcej miejsca
     if len(wartosci) < ile:
@@ -407,8 +426,13 @@ telefon = st.query_params.get("widok") == "telefon"
 st.set_page_config(page_title="Tysiąc", page_icon="🃏", layout="centered" if telefon else "wide")
 if telefon:
     st.html(STYL_TELEFONU)
-    widok_telefonu()
+    if kod_gry():
+        widok_telefonu()
+    else:
+        st.error("Zeskanuj kod QR z ekranu komputera.")
 else:
+    if kod_gry() is None:  # nowy gość dostaje własną grę
+        st.query_params["gra"] = "".join(secrets.choice(ZNAKI_KODU) for _ in range(6))
     st.html(STYL)
     tablica()
     with st.popover("Kod QR dla telefonu"):

@@ -1,5 +1,6 @@
 dane/
-modele/
+modele/*
+!modele/wzorce.npz
 __pycache__/
 .ipynb_checkpoints/
 .venv/
