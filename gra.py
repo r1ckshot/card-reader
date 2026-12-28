@@ -75,7 +75,7 @@ def _rozegraj(lewy, rozgrywajacy, deklaracja, meldunki=None, *, pozostale=None, 
     punkty = dict.fromkeys(_GRACZE, 0)
     historia = []
 
-    for i in range(8):
+    for i in range(8 if symulacja else len(lewy)):
         if wychodzacy is not None:
             lider = wychodzacy[i]
         znana = i < len(lewy)
@@ -84,10 +84,11 @@ def _rozegraj(lewy, rozgrywajacy, deklaracja, meldunki=None, *, pozostale=None, 
         figura = pierwsza[:-1]
         para = (lider, kolor)
         if figura in _PARA and para not in zgloszone:
-            if meldunki is None:
-                zglasza = _PARA[figura] + kolor in rece[lider]
-            else:
-                zglasza = para in meldunki
+            ma_pare = _PARA[figura] + kolor in rece[lider]
+            zglasza = ma_pare if meldunki is None or not znana else para in meldunki
+            if symulacja and zglasza and not ma_pare:
+                # Zgłoszony meldunek znaczy, że druga karta pary jest w tej ręce.
+                return None
             if zglasza:
                 zgloszone.append(para)
                 punkty[lider] += _PREMIA[kolor]
@@ -122,16 +123,16 @@ def _rozegraj(lewy, rozgrywajacy, deklaracja, meldunki=None, *, pozostale=None, 
 
 
 def policz_rozdanie(lewy, rozgrywajacy="A", deklaracja=None, meldunki=None):
-    """Policz 8 lew w kolejności gry, np. [{"A": "AH", "B": "10H", "C": "9S"}, ...].
+    """Policz od 1 do 8 lew w kolejności gry, np. [{"A": "AH", "B": "10H", "C": "9S"}, ...].
 
     None wykrywa meldunki z późniejszych kart lidera. Lista (także pusta)
     podaje je ręcznie przy pierwszym wyjściu królem lub damą danego koloru.
     Atut to kolor na końcu rozdania. Historia zawiera sumy przed rozliczeniem,
-    a bez deklaracji również „punkty” oznaczają te sumy.
+    a bez deklaracji lub przed ósmą lewą również „punkty” oznaczają te sumy.
     """
-    if len(lewy) != 8:
-        raise ValueError("Rozdanie musi mieć dokładnie 8 lew.")
-    if len(_sprawdz(lewy, rozgrywajacy, deklaracja)) != 24:
+    if not 1 <= len(lewy) <= 8:
+        raise ValueError("Rozdanie musi mieć od 1 do 8 lew.")
+    if len(_sprawdz(lewy, rozgrywajacy, deklaracja)) != 3 * len(lewy):
         # Ocena rozpoznawania wymaga wyniku również po pomyłce klasyfikatora.
         warn("Powtórzona karta. Sprawdź odczyt przed uznaniem wyniku.", stacklevel=2)
     if meldunki is not None:
@@ -141,19 +142,21 @@ def policz_rozdanie(lewy, rozgrywajacy="A", deklaracja=None, meldunki=None):
         ):
             raise ValueError("Meldunek musi zawierać gracza i kolor, np. ('A', 'H').")
         meldunki = [tuple(m) for m in meldunki]
-    wynik = _rozegraj(lewy, rozgrywajacy, deklaracja, meldunki)
+    # Deklarację rozliczamy dopiero po ósmej lewie.
+    wynik = _rozegraj(lewy, rozgrywajacy, deklaracja if len(lewy) == 8 else None, meldunki)
     if meldunki is not None and sorted(meldunki) != sorted(wynik["meldunki"]):
         raise ValueError("Podane meldunki nie pasują do wyjść królem lub damą.")
     return wynik
 
 
-def prognoza(lewy_dotychczas, rozgrywajacy, deklaracja, n=1000):
+def prognoza(lewy_dotychczas, rozgrywajacy, deklaracja, n=1000, meldunki=None):
     """Średnie wyniki po rozliczeniu i częstość ugrania deklaracji w n symulacjach.
 
     Wejście to wyłącznie 0–8 już zagranych lew. Losujemy równe ręce bez
     zwracania. Wymagamy dokładania do koloru, potem atutu. Wśród możliwych
     kart losujemy jednostajnie. Dla powtarzalności ustaw random.seed przed
     wywołaniem. Po 8 lewach wynik jest dokładny i nie wymaga losowania.
+    Meldunki to lista zgłoszonych w zagranych lewach, np. [("A", "H")], albo None.
     """
     if len(lewy_dotychczas) > 8 or deklaracja is None:
         raise ValueError("Podaj do 8 lew oraz deklarację.")
@@ -165,7 +168,7 @@ def prognoza(lewy_dotychczas, rozgrywajacy, deklaracja, n=1000):
         raise ValueError("Powtórzona karta. Popraw odczyt przed prognozą.")
     pula = [k for k in _TALIA if k not in znane]
     if not pula:
-        wynik = _rozegraj(lewy_dotychczas, rozgrywajacy, deklaracja)["punkty"]
+        wynik = _rozegraj(lewy_dotychczas, rozgrywajacy, deklaracja, meldunki)["punkty"]
         return {"srednie": wynik, "szansa": float(wynik[rozgrywajacy] > 0)}
 
     sumy = dict.fromkeys(_GRACZE, 0)
@@ -174,7 +177,7 @@ def prognoza(lewy_dotychczas, rozgrywajacy, deklaracja, n=1000):
     # Ograniczenie chroni przed nieskończoną pętlą przy sprzecznym odczycie.
     for _ in range(max(2000, 200 * n)):
         random.shuffle(pula)
-        wynik = _rozegraj(lewy_dotychczas, rozgrywajacy, deklaracja, pozostale=pula)
+        wynik = _rozegraj(lewy_dotychczas, rozgrywajacy, deklaracja, meldunki, pozostale=pula)
         if wynik is None:
             continue
         for g, p in wynik["punkty"].items():

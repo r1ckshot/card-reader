@@ -1,7 +1,6 @@
-opencv-python
+opencv-python-headless
 numpy
 pandas
 matplotlib
-scikit-learn
-tensorflow
-jupyter
+pillow
+streamlit>=1.69

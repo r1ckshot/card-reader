@@ -1,0 +1,18 @@
+[server]
+port = 8501
+headless = true
+maxUploadSize = 25
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+
+[theme]
+base = "dark"
+baseFontSize = 19
+primaryColor = "#c98f12"
+backgroundColor = "#0f3d2e"
+secondaryBackgroundColor = "#17523d"
+textColor = "#fbf8f0"

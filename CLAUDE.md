@@ -9,6 +9,7 @@ Plan and grading: `docs/karta_projektu.pdf`, `docs/plan_oceny.pdf`. Who does wha
 - `rozpoznawanie.py` — Mykhailo: corner → card code (matchTemplate baseline vs Keras CNNs).
 - `gra.py` — Nazar: 8 tricks → winners, melds (meldunki), trump, points, Monte Carlo forecast.
 - `notatnik.ipynb` — Mykhailo: integration, evaluation, live demo.
+- `app.py` — Mykhailo: Streamlit scoreboard; PC shows the board, phone (`?widok=telefon&gra=<code>`) adds photos; state in `dane/gra/<code>/`. `requirements.txt` holds only what the hosted app needs, notebooks use `requirements-notatniki.txt`.
 
 Each owner also has a personal notebook `notatniki/<module>.ipynb` for experiments, tuning, plots and error analysis; it is what they show at the presentation. The `.py` file holds only the contract functions (importable by the integration).
 
@@ -23,5 +24,5 @@ The contract between modules (card codes, CSV format, function signatures) is in
 - Each author presents their module and must explain every line (otherwise the grade drops to 70% or 40% of the team grade). After writing code, explain it to the author in plain words and ask 1–2 check questions.
 - Every borrowed code fragment gets a comment with its source URL. Unattributed foreign code = project graded zero.
 - Comments in Polish, short, only where the "why" is not obvious.
-- Photos and trained models never go into git. They live on the shared Google Drive and are copied locally into `dane/` and `modele/` (both in `.gitignore`).
+- Photos and trained models never go into git (only exception: `modele/wzorce.npz`, needed by the hosted app). They live on the shared Google Drive and are copied locally into `dane/` and `modele/` (both in `.gitignore`).
 - Docs for the team and the teacher are in Polish. Reply to the user in the language they write in.
