@@ -9,6 +9,7 @@ Plan and grading: `docs/karta_projektu.pdf`, `docs/plan_oceny.pdf`. Who does wha
 - `rozpoznawanie.py` — Mykhailo: corner → card code (matchTemplate baseline vs Keras CNNs).
 - `gra.py` — Nazar: 8 tricks → winners, melds (meldunki), trump, points, Monte Carlo forecast.
 - `notatnik.ipynb` — Mykhailo: integration, evaluation, live demo.
+- `app.py` — Mykhailo: Streamlit scoreboard; PC shows the board, phone (`?widok=telefon`) adds photos; state in `dane/gra/`.
 
 Each owner also has a personal notebook `notatniki/<module>.ipynb` for experiments, tuning, plots and error analysis; it is what they show at the presentation. The `.py` file holds only the contract functions (importable by the integration).
 
