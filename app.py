@@ -37,6 +37,8 @@ ZNAKI_KODU = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # bez I, L, O, 0, 1, bo łatwo j
 CZCIONKA = Path(matplotlib.get_data_path()) / "fonts" / "ttf" / "DejaVuSans-Bold.ttf"  # ma znaki kart
 
 STYL = """<style>
+/* pasek Streamlit Cloud (Share, Fork) zasłania górę strony */
+[data-testid="stHeader"] {display: none}
 [data-testid="stMainBlockContainer"] {padding: 1rem 2rem 0; max-width: none}
 /* cały ekran mieści się bez przewijania, a rozmiar tekstu (em) rośnie z szerokością ekranu */
 .ekran {height: calc(100vh - 6rem); display: flex; flex-direction: column; gap: .8em;
@@ -77,6 +79,7 @@ STYL = """<style>
 
 # Streamlit podpisuje pola po angielsku, więc te napisy są ukryte albo zastąpione
 STYL_TELEFONU = """<style>
+[data-testid="stHeader"] {display: none}
 [data-testid="stMainBlockContainer"] {padding-top: 1.5rem}
 [data-testid="stFileUploaderDropzoneInstructions"], [data-testid="InputInstructions"] {display: none}
 [data-testid="stFileUploaderDropzone"] button p {font-size: 0}
