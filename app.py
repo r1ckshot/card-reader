@@ -46,22 +46,23 @@ STYL = """<style>
 .gracz {display: flex; align-items: center; gap: 1em; background: #17523d; border-radius: .5em;
         min-height: 3.3em; padding: .1em .9em; border: 3px solid transparent}
 .gracz.gra {border-color: #f2c14e}
-.gracz .kto {flex: 1; min-width: 0}
+.gracz .kto {flex: 1; min-width: 0; display: flex; align-items: baseline; gap: .8em}
 .imie {font-size: 1.3em; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
-.opis {font-size: .95em; color: #cfe3d8}
-.liczba {text-align: right; font-size: 2.3em; font-weight: 700; line-height: 1.1; min-width: 2.2em}
-.liczba .opis {font-size: .4em; font-weight: 400; display: block}
+.gracz .imie {font-size: 1.75em}
+.opis {font-size: 1.1em; color: #cfe3d8; white-space: nowrap}
+.liczba {text-align: right; font-size: 2.7em; font-weight: 700; line-height: 1.1; min-width: 2.2em}
+.liczba .opis {font-size: .35em; font-weight: 400; display: block}
 .szansa {display: flex; justify-content: space-between; align-items: baseline; font-size: 1.15em; margin-top: .3em}
 .szansa b {font-size: 1.7em; color: #f2c14e; line-height: 1}
 .wykres {flex: 1; min-height: 0; width: 100%; object-fit: contain}
 .lewy {display: grid; grid-template-columns: 7.5em repeat(8, 1fr); gap: .3em .5em; align-items: center}
 .lewy .nr {text-align: center; color: #cfe3d8; font-size: 1.05em}
-.karta {background: #fbf8f0; color: #1b1b1b; border-radius: .3em; text-align: center; font-size: 1.45em;
-        font-weight: 700; border: 3px solid transparent}
+.karta {background: #fbf8f0; color: #1b1b1b; border-radius: .3em; font-size: 1.45em; font-weight: 700;
+        display: flex; justify-content: center; align-items: center; gap: .3em; border: 3px solid transparent}
 .karta.czerwona {color: #c3202f}
 .karta.bierze {border-color: #f2c14e; box-shadow: 0 0 0 2px #f2c14e}
 .karta.pusta {background: #17523d; opacity: .5}
-.karta small {color: #1b1b1b; font-weight: 600; font-size: .65em}
+.karta small {color: #1b1b1b; font-weight: 600; font-size: .65em; position: relative; top: -.11em}
 </style>"""
 
 # Streamlit podpisuje pola po angielsku, więc te napisy są ukryte albo zastąpione
@@ -338,7 +339,7 @@ def html_lew(stan, wynik):
             kod = stan["lewy"][nr - 1][g]
             klasy = "karta" + (" czerwona" if kod[-1] in "HD" else "")
             klasy += " bierze" if wynik["zwyciezcy"][nr - 1] == g else ""
-            premia = f" <small>+{premie[g, nr]}</small>" if (g, nr) in premie else ""
+            premia = f"<small>+{premie[g, nr]}</small>" if (g, nr) in premie else ""
             pola += f'<div class="{klasy}">{ladna(kod)}{premia}</div>'
     return f'<div class="lewy">{pola}</div>'
 
@@ -391,7 +392,7 @@ def tablica():
         lewa_strona = f'<div class="qr"><p>Telefon:</p>{html_obrazu(kod, "png")}<p>{adres}</p></div>'
     wartosci = szanse(stan)
     procent = f"{wartosci[-1]:.0f}%" if wartosci else ""
-    wysokosc = 2.8 if ile < 8 else 1.8  # na końcu wyniki zajmują więcej miejsca
+    wysokosc = 2.6 if ile < 8 else 1.4  # na końcu wyniki zajmują więcej miejsca
     if len(wartosci) < ile:
         procent = "brak: zagrania niezgodne z zasadami"
     imie = escape(stan["imiona"][stan["rozgrywajacy"]])
