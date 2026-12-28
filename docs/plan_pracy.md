@@ -18,8 +18,8 @@ Praca zdalna; każdy w swoim pliku i na swojej gałęzi, scalanie przez pull req
 - [x] **22.12 · Nazar:** `policz_rozdanie` i `prognoza` sprawdzone na `etykiety/*.csv`.
 - [ ] **23.12 · Hubert:** przypisanie graczy, błędy wykrywania na zdjęciach poza warunkami, zdjęcia swoją talią (`poza_warunkami/inna_talia/`).
 - [x] **23.12 · Mykhailo:** `rozpoznaj`: `matchTemplate` i sieci Keras porównane na walidacji.
-- [ ] **24.12 · Mykhailo:** integracja w `notatnik.ipynb`.
-- [ ] **25.12 · Mykhailo:** jeden przebieg na teście (zdjęcia testowe tylko u Mykhaila).
+- [x] **24.12 · Mykhailo:** integracja w `notatnik.ipynb`.
+- [x] **25.12 · Mykhailo:** jeden przebieg na teście (zdjęcia testowe tylko u Mykhaila).
 - [ ] **25.12 · wszyscy:** analiza błędów swojego modułu, slajdy swojej części.
 - [ ] **08.01.2027 · Mykhailo:** oddanie projektu (termin prowadzącego).
 
