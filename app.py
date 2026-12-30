@@ -15,6 +15,7 @@ import secrets
 import socket
 from datetime import datetime
 from html import escape
+from itertools import permutations
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -27,7 +28,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from gra import _PREMIA, policz_rozdanie, prognoza
 from rozpoznawanie import KOLORY, WARTOSCI, rozpoznaj
-from wykrywanie import przypisz_graczy, wytnij_narozniki, znajdz_karty
+from wykrywanie import przypisz_graczy, srodek, wytnij_naroznik, znajdz_karty
 
 GRACZE = ["A", "B", "C"]
 ZNAKI = {"H": "♥", "D": "♦", "C": "♣", "S": "♠"}
@@ -48,17 +49,17 @@ STYL = """<style>
 .qr {width: 40%; font-size: 1.1em} .qr img {width: 65%; border-radius: .4em}
 .prawa {flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .5em}
 .info {display: flex; justify-content: space-between; font-size: 1.3em; font-weight: 600}
-.koniec {background: #f2c14e; color: #10291f; border-radius: .5em; padding: .35em .8em; font-size: 1.15em}
-.koniec b {font-size: 1.25em}
+.koniec {background: #f2c14e; color: #10291f; border-radius: .5em; padding: .2em .7em; font-size: 1.35em;
+         font-weight: 700}
 .gracz {display: flex; align-items: center; gap: 1em; background: #17523d; border-radius: .5em;
         min-height: 3.3em; padding: .1em .9em; border: 3px solid transparent}
 .gracz.gra {border-color: #f2c14e}
 .gracz .kto {flex: 1; min-width: 0; display: flex; align-items: baseline; gap: .8em}
 .imie {font-size: 1.3em; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
-.gracz .imie {font-size: 1.75em}
+.gracz .imie {font-size: 1.75em; flex-shrink: 0; max-width: 65%}
+.gracz .kto .opis {overflow: hidden; text-overflow: ellipsis}
 .opis {font-size: 1.1em; color: #cfe3d8; white-space: nowrap}
 .liczba {text-align: right; font-size: 2.7em; font-weight: 700; line-height: 1.1; min-width: 2.2em}
-.liczba .opis {font-size: .35em; font-weight: 400; display: block}
 .szansa {display: flex; justify-content: space-between; align-items: baseline; font-size: 1.15em; margin-top: .3em}
 .szansa b {font-size: 1.7em; color: #f2c14e; line-height: 1}
 .wykres {flex: 1; min-height: 0; width: 100%; object-fit: contain}
@@ -74,7 +75,7 @@ STYL = """<style>
 @keyframes poloz {from {opacity: 0; transform: translateY(-.7em) scale(1.15)} to {opacity: 1; transform: none}}
 .zdjecie, .koniec {animation: pojaw .6s ease-out both}
 .karta.nowa {animation: poloz .4s ease-out both}
-.karta small {color: #1b1b1b; font-weight: 600; font-size: .65em; position: relative; top: -.11em}
+.karta small {color: #1b1b1b; font-weight: 600; font-size: .65em}
 </style>"""
 
 # Streamlit podpisuje pola po angielsku, więc te napisy są ukryte albo zastąpione
@@ -85,6 +86,7 @@ STYL_TELEFONU = """<style>
 [data-testid="stFileUploaderDropzone"] button p {font-size: 0}
 [data-testid="stFileUploaderDropzone"] button p::after {content: "Dodaj zdjęcie"; font-size: 1.1rem}
 [data-testid="stMain"] button {min-height: 3.2rem}
+[data-testid="stMain"] [data-testid="stNumberInputContainer"] button {min-height: 0}
 </style>"""
 
 
@@ -135,51 +137,66 @@ def szansa(stan):
 
 @st.cache_data(max_entries=4, show_spinner="Rozpoznaję karty")  # jedno duże zdjęcie zajmuje w pamięci ok. 36 MB
 def odczytaj(dane, obrot):
-    """Plik zdjęcia -> (obraz, karty graczy albo None, komunikat)"""
+    """Plik zdjęcia -> (obraz, położenie kart graczy, kody kart graczy); obraz None, gdy plik jest zły"""
     obraz = cv2.imdecode(np.frombuffer(dane, np.uint8), cv2.IMREAD_COLOR)
     if obraz is None:
-        return None, None, "Nie można otworzyć pliku. Potrzebne jest zdjęcie JPG."
+        return None, {}, {}
     obraz = np.rot90(obraz, obrot).copy()
-    try:
-        narozniki = wytnij_narozniki(obraz)
-    except ValueError as blad:
-        return obraz, None, str(blad)
-    return obraz, {g: rozpoznaj(n) for g, n in narozniki.items()}, ""
+    szary = cv2.cvtColor(obraz, cv2.COLOR_BGR2GRAY)
+    karty = sorted(znajdz_karty(szary, 3), key=cv2.contourArea)[-3:]
+    gracze = przypisz_graczy(karty) if len(karty) == 3 else zgadnij_graczy(karty, szary.shape)
+    return obraz, gracze, {g: rozpoznaj(wytnij_naroznik(szary, k)) for g, k in gracze.items()}
 
 
-def ze_znakiem(punkty):
-    return f"{punkty:+d}".replace("-", "−") if punkty else "0"
+def zgadnij_graczy(karty, ksztalt):
+    """Mniej niż 3 karty: każda dostaje gracza, którego zwykłe miejsce na zdjęciu jest najbliżej"""
+    miejsca = {"A": (0.5, 0.8), "B": (0.25, 0.3), "C": (0.75, 0.3)}
+    srodki = [np.array(srodek(k)) / (ksztalt[1], ksztalt[0]) for k in karty]
+    gracze = min(permutations(GRACZE, len(karty)),
+                 key=lambda uklad: sum(np.linalg.norm(s - miejsca[g]) for s, g in zip(srodki, uklad)))
+    return dict(zip(gracze, karty))
+
+
+def z_minusem(punkty):
+    return str(punkty).replace("-", "−")
 
 
 def ladna(kod):
     return kod[:-1] + ZNAKI[kod[-1]]
 
 
-def podpisz(obraz, lewa, imiona):
+def podpisz(obraz, karty, lewa, imiona):
     """Zmniejszone zdjęcie z podpisem (imię i karta) przy każdej znalezionej karcie"""
-    karty = znajdz_karty(cv2.cvtColor(obraz, cv2.COLOR_BGR2GRAY), 3)
     skala = 1200 / max(obraz.shape[:2])
-    maly = Image.fromarray(cv2.cvtColor(obraz, cv2.COLOR_BGR2RGB))
-    maly = maly.resize((round(maly.width * skala), round(maly.height * skala)))
-    if len(karty) != 3:
-        return maly  # karty wpisane ręcznie: nie wiadomo, gdzie leżą
+    maly = cv2.resize(obraz, None, fx=skala, fy=skala, interpolation=cv2.INTER_AREA)
+    maly = Image.fromarray(cv2.cvtColor(maly, cv2.COLOR_BGR2RGB))
     rysik = ImageDraw.Draw(maly)
-    czcionka = ImageFont.truetype(str(CZCIONKA), 46)
-    for g, karta in przypisz_graczy(karty).items():
-        x1, y1 = karta[:, 0].min(axis=0) * skala
-        x2, y2 = karta[:, 0].max(axis=0) * skala
-        tekst = f"{imiona[g]}\n{ladna(lewa[g])}"  # dwa wiersze, bo wąski podpis mieści się obok karty
+    czcionka = ImageFont.truetype(str(CZCIONKA), 40)
+    zajete = np.zeros((maly.height, maly.width), np.uint8)  # 1 tam, gdzie leży karta albo inny podpis
+    for karta in karty.values():
+        cv2.fillConvexPoly(zajete, np.int32(karta * skala), 1)
+    zajete = cv2.dilate(zajete, np.ones((21, 21), np.uint8))  # odstęp 10 pikseli od kart
+    for g, karta in karty.items():
+        if lewa[g] is None:
+            continue
+        tekst = f"{imiona[g]}\n{ladna(lewa[g])}"
         lewo, gora, prawo, dol = rysik.multiline_textbbox((0, 0), tekst, font=czcionka, align="center")
-        szer, wys = prawo - lewo + 28, dol - gora + 24
-        if g == "A":  # nad kartą A leżą karty B i C, więc podpis jest obok, tam gdzie więcej miejsca
-            x = x2 + 20 if maly.width - x2 > x1 else x1 - 20 - szer
-            y = (y1 + y2 - wys) / 2
-        else:  # karty B i C leżą zwykle przy górnym brzegu, więc podpis jest pod nimi
-            x = (x1 + x2 - szer) / 2
-            x = min(x, x2 - szer) if g == "B" else max(x, x1)  # długie imię wystaje na zewnątrz, nie na kartę A
-            y = y2 + 20
-        x = min(max(x, 10), maly.width - szer - 10)  # podpis nie wychodzi poza zdjęcie
-        y = min(max(y, 10), maly.height - wys - 10)
+        szer, wys = int(prawo - lewo + 28), int(dol - gora + 24)
+        # wszystkie miejsca co 10 pikseli: wygrywa to, które nic nie zasłania, jest blisko swojej karty
+        # i dalej od cudzych, żeby było widać, czyj to podpis
+        x, y = np.arange(10, maly.width - szer - 10, 10), np.arange(10, maly.height - wys - 10, 10)[:, None]
+        suma = cv2.integral(zajete)  # suma zajętych pikseli w dowolnym prostokącie z 4 odczytów
+        zasloniete = suma[y + wys, x + szer] - suma[y, x + szer] - suma[y + wys, x] + suma[y, x]
+        odleglosc = {}
+        for inny, k in karty.items():
+            srodek_x, srodek_y = np.array(srodek(k)) * skala
+            odleglosc[inny] = np.hypot(x + szer / 2 - srodek_x, y + wys / 2 - srodek_y)
+        ocena = 1000 * zasloniete + odleglosc.pop(g)
+        if odleglosc:
+            ocena = ocena - 0.5 * np.min(list(odleglosc.values()), axis=0)
+        wiersz, kolumna = np.unravel_index(np.argmin(ocena), ocena.shape)
+        x, y = int(x[kolumna]), int(y[wiersz, 0])
+        zajete[y:y + wys, x:x + szer] = 1
         rysik.rounded_rectangle((x, y, x + szer, y + wys), 12, fill="#f2c14e")
         rysik.multiline_text((x + 14 - lewo, y + 12 - gora), tekst, font=czcionka, align="center", fill="#10291f")
     return maly
@@ -219,23 +236,24 @@ def nowa_lewa(gra, stan):
         return
     klucz = f"obrot_{plik.file_id}"
     obrot = st.session_state.get(klucz, 0)
-    obraz, odczyt, komunikat = odczytaj(plik.getvalue(), obrot)
+    obraz, karty, odczyt = odczytaj(plik.getvalue(), obrot)
     if obraz is None:
-        st.error(komunikat)
+        st.error("Nie można otworzyć pliku. Potrzebne jest zdjęcie JPG.")
         return
-    st.image(cv2.cvtColor(obraz[::4, ::4], cv2.COLOR_BGR2RGB))
+    miejsce_zdjecia = st.empty()  # podpisy zależą od kart wybranych niżej
     if st.button("Obróć zdjęcie", width="stretch", help="Karta gracza A ma być na dole"):
         st.session_state[klucz] = (obrot + 1) % 4
         st.rerun()
-    if odczyt is None:
-        st.error(f"{komunikat} Zrób nowe zdjęcie albo wybierz karty ręcznie.")
+    if len(odczyt) < 3:
+        st.warning(f"Znalezione karty: {len(odczyt)} z 3. Wybierz brakujące niżej albo zrób nowe zdjęcie.")
 
     st.write("Sprawdź karty:")
     lewa = {}
     for kolumna, g in zip(st.columns(3), GRACZE):
         lewa[g] = kolumna.selectbox(imiona[g], TALIA, format_func=ladna, placeholder="?", filter_mode=None,
-                                    index=TALIA.index(odczyt[g]) if odczyt else None,
+                                    index=TALIA.index(odczyt[g]) if g in odczyt else None,
                                     key=f"karta_{g}_{plik.file_id}_{obrot}")
+    miejsce_zdjecia.image(podpisz(obraz, karty, lewa, imiona))
     if None in lewa.values():
         return
 
@@ -254,7 +272,7 @@ def nowa_lewa(gra, stan):
 
     if st.button("Zatwierdź lewę", type="primary", width="stretch"):
         (gra / f"lewa_{nr}.jpg").write_bytes(plik.getvalue())
-        podpisz(obraz, lewa, imiona).save(gra / f"podpis_{nr}.jpg")
+        podpisz(obraz, karty, lewa, imiona).save(gra / f"podpis_{nr}.jpg")
         stan["lewy"].append(lewa)
         if meldunek:
             stan["meldunki"].append([wychodzi, kolor, nr])
@@ -276,7 +294,7 @@ def widok_telefonu():
         wynik = policz(stan)
         for g in GRACZE:
             st.write(f"{stan['imiona'][g]}: zebrane {wynik['punkty_po_lewach'][-1][g]}, "
-                     f"wynik **{ze_znakiem(wynik['punkty'][g])}**")
+                     f"do zapisu **{z_minusem(wynik['punkty'][g])}**")
 
     st.divider()
     if stan["lewy"] and st.button("Cofnij ostatnią lewę", width="stretch"):
@@ -325,10 +343,9 @@ def html_naglowka(stan, wynik):
         return (f'<div class="info"><span>Teraz lewa {ile + 1}: dodaj zdjęcie telefonem</span>'
                 f'<span>{atut}</span></div>')
     g, deklaracja = stan["rozgrywajacy"], stan["deklaracja"]
-    zebrane = wynik["punkty_po_lewach"][-1][g]
-    slowo = "ugrywa" if zebrane >= deklaracja else "nie ugrywa"
-    return (f'<div class="koniec"><b>{escape(stan["imiona"][g])} {slowo} {deklaracja}</b><br>'
-            f'Zebrane {zebrane}, potrzebne {deklaracja}, więc wynik to {ze_znakiem(wynik["punkty"][g])}</div>')
+    koniec = f"ugrywa {deklaracja}" if wynik["punkty"][g] > 0 else f"nie ugrywa {deklaracja} i tyle traci"
+    return (f'<div class="koniec">{escape(stan["imiona"][g])} {koniec}</div>'
+            f'<div class="info"><span>Koniec rozdania</span><span>do zapisu</span></div>')
 
 
 def html_graczy(stan, wynik):
@@ -338,17 +355,17 @@ def html_graczy(stan, wynik):
     pola = ""
     for g in GRACZE:
         gra = g == stan["rozgrywajacy"]
-        opisy = [f"gra {stan['deklaracja']}"] if gra and not koniec else []
+        opisy = [f"zebrane {zebrane[g]}"] if koniec else []
+        if gra:
+            opisy.append(f"gra {stan['deklaracja']}")
+        elif koniec:
+            opisy.append("zaokrąglone")
         if g == nastepny and not koniec:
             opisy.append("wychodzi")
         pola += (f'<div class="gracz {"gra" if gra else ""}"><div class="kto">'
                  f'<div class="imie">{escape(stan["imiona"][g])}</div>'
-                 f'<div class="opis">{", ".join(opisy)}</div></div>')
-        if koniec:  # wynik obok zebranych punktów, bo to dwie różne liczby
-            pola += (f'<div class="liczba"><span class="opis">zebrane</span>{zebrane[g]}</div>'
-                     f'<div class="liczba"><span class="opis">wynik</span>{ze_znakiem(wynik["punkty"][g])}</div></div>')
-        else:
-            pola += f'<div class="liczba">{zebrane[g]}</div></div>'
+                 f'<div class="opis">{", ".join(opisy)}</div></div>'
+                 f'<div class="liczba">{z_minusem(wynik["punkty"][g]) if koniec else zebrane[g]}</div></div>')
     return pola
 
 
@@ -421,7 +438,7 @@ def tablica():
         adres, kod = kod_qr()
         lewa_strona = f'<div class="qr"><p>Telefon:</p>{html_obrazu(kod, "png")}<p>{adres}</p></div>'
     wartosci = [w for w in stan["szanse"] if w is not None]
-    wysokosc = 2.6 if ile < 8 else 1.4  # na końcu wyniki zajmują więcej miejsca
+    wysokosc = 2.6 if ile < 8 else 2.2  # na końcu jest dodatkowy pasek z wynikiem
     imie = escape(stan["imiona"][stan["rozgrywajacy"]])
     procent = f"<b>{wartosci[-1]:.0f}%</b>" if wartosci else ""
     szansa_html = f'<span>Szansa, że {imie} ugra {stan["deklaracja"]}</span>{procent}'
