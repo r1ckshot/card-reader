@@ -17,6 +17,7 @@ MIN_POLE = 0.01             # najmniejsza karta jako część pola zdjęcia
 MAX_POLE = 0.2              # największa
 MIN_WYPELNIENIE = 0.85      # pole konturu / pole najmniejszego prostokąta wokół niego
 EPSILON = 0.02              # dokładność approxPolyDP jako część obwodu
+EPSILON_LUZNY = 0.04        # druga próba, np. dla karty z rogiem uciętym przez kadr
 
 
 def znajdz_karty(szary, ile):
@@ -25,31 +26,64 @@ def znajdz_karty(szary, ile):
     prog_otsu, _ = cv2.threshold(rozmyty, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
 
     karty = []
-    # odblask na stole albo sąsiednia karta potrafi się skleić z kartą
-    # wyższy próg je rozdziela, więc podnosimy go, aż znajdziemy wszystkie karty.
-    for prog in range(int(prog_otsu), 250, KROK_PROGU):
-        _, binarny = cv2.threshold(rozmyty, prog, 255, cv2.THRESH_BINARY)
-        kontury, _ = cv2.findContours(binarny, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-        for kontur in kontury:
-            if not czy_karta(kontur, szary.size):
-                continue
-            czworokat = cv2.approxPolyDP(kontur, EPSILON * cv2.arcLength(kontur, True), True)
-            x, y = srodek(czworokat)
-            # drugi raz nie dodajemy już znalezionej karty
-            if any(cv2.pointPolygonTest(k, (x, y), False) >= 0 for k in karty):
-                continue
-            karty.append(czworokat)
-        if len(karty) >= ile:
-            break
+    for epsilon in (EPSILON, EPSILON_LUZNY):
+        # odblask na stole albo sąsiednia karta potrafi się skleić z kartą
+        # wyższy próg je rozdziela, więc podnosimy go, aż znajdziemy wszystkie karty.
+        for prog in range(int(prog_otsu), 250, KROK_PROGU):
+            _, binarny = cv2.threshold(rozmyty, prog, 255, cv2.THRESH_BINARY)
+            # CHAIN_APPROX_NONE: wszystkie punkty boków są potrzebne do dopasowania prostych
+            kontury, _ = cv2.findContours(binarny, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+            for kontur in kontury:
+                if not czy_karta(kontur, szary.size, epsilon):
+                    continue
+                czworokat = cv2.approxPolyDP(kontur, epsilon * cv2.arcLength(kontur, True), True)
+                # drugi raz nie dodajemy już znalezionej karty
+                if any(cv2.pointPolygonTest(k, srodek(czworokat), False) >= 0 for k in karty):
+                    continue
+                karty.append(popraw_rogi(kontur, czworokat))
+            if len(karty) >= ile:
+                return karty
     return karty
 
 
-def czy_karta(kontur, pole_zdjecia):
+def popraw_rogi(kontur, czworokat):
+    """Rogi karty jako przecięcia prostych dopasowanych do środków boków
+
+    Róg karty jest zaokrąglony, a linia na stole potrafi się do niego przykleić,
+    więc sam approxPolyDP bywa przesunięty i narożnik jest źle wycięty.
+    """
+    punkty = kontur.reshape(-1, 2).astype(np.float32)
+    rogi = czworokat.reshape(4, 2).astype(np.float32)
+    proste = []
+    for i in range(4):
+        poczatek = rogi[i]
+        bok = rogi[(i + 1) % 4] - poczatek
+        dlugosc = np.linalg.norm(bok)
+        wzdluz = (punkty - poczatek) @ bok / dlugosc ** 2  # 0 to początek boku, 1 to koniec
+        obok = np.abs((punkty - poczatek) @ np.array([-bok[1], bok[0]])) / dlugosc
+        srodkowe = punkty[(wzdluz > 0.15) & (wzdluz < 0.85) & (obok < 0.06 * dlugosc)]
+        if len(srodkowe) < 10:
+            return czworokat
+        # DIST_HUBER: pojedyncze odstające punkty słabo wpływają na prostą
+        proste.append(cv2.fitLine(srodkowe, cv2.DIST_HUBER, 0, 0.01, 0.01).ravel())
+
+    nowe = []
+    for i in range(4):
+        kier1, punkt1 = proste[i - 1][:2], proste[i - 1][2:]
+        kier2, punkt2 = proste[i][:2], proste[i][2:]
+        uklad = np.array([kier1, -kier2]).T
+        if abs(np.linalg.det(uklad)) < 0.3:  # sąsiednie boki prawie równoległe, czyli złe dopasowanie
+            return czworokat
+        nowe.append(punkt1 + np.linalg.solve(uklad, punkt2 - punkt1)[0] * kier1)
+    return np.round(nowe).astype(np.int32).reshape(4, 1, 2)
+
+
+def czy_karta(kontur, pole_zdjecia, epsilon=EPSILON):
     """Karta to duży czworokąt, który prawie w całości wypełnia swój prostokąt"""
     pole = cv2.contourArea(kontur)
     if not MIN_POLE * pole_zdjecia < pole < MAX_POLE * pole_zdjecia:
         return False
-    if len(cv2.approxPolyDP(kontur, EPSILON * cv2.arcLength(kontur, True), True)) != 4:
+    if len(cv2.approxPolyDP(kontur, epsilon * cv2.arcLength(kontur, True), True)) != 4:
         return False
     _, (szer, wys), _ = cv2.minAreaRect(kontur)
     return pole / (szer * wys) > MIN_WYPELNIENIE
