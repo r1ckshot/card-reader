@@ -286,7 +286,8 @@ def widok_telefonu():
         stan["meldunki"] = [m for m in stan["meldunki"] if m[2] < nr]
         zapisz(gra, stan)
         st.rerun()
-    if st.button("Nowe rozdanie", width="stretch"):
+    nowe = "Nowe rozdanie" if len(stan["lewy"]) == 8 else "Przerwij i zacznij nowe rozdanie"
+    if st.button(nowe, width="stretch"):
         st.session_state["nowa_gra"] = True
         st.rerun()
 
@@ -420,14 +421,15 @@ def tablica():
         adres, kod = kod_qr()
         lewa_strona = f'<div class="qr"><p>Telefon:</p>{html_obrazu(kod, "png")}<p>{adres}</p></div>'
     wartosci = [w for w in stan["szanse"] if w is not None]
-    procent = f"<b>{wartosci[-1]:.0f}%</b>" if wartosci else ""
     wysokosc = 2.6 if ile < 8 else 1.4  # na końcu wyniki zajmują więcej miejsca
-    if len(wartosci) < ile:
-        procent = '<span class="opis">brak, sprawdź karty</span>'
     imie = escape(stan["imiona"][stan["rozgrywajacy"]])
+    procent = f"<b>{wartosci[-1]:.0f}%</b>" if wartosci else ""
+    szansa_html = f'<span>Szansa, że {imie} ugra {stan["deklaracja"]}</span>{procent}'
+    if len(wartosci) < ile:
+        szansa_html = "<b>Brak prognozy, sprawdź karty</b>"  # sam duży napis, bo z opisem obok się nie mieści
     st.html(f'<div class="ekran"><div class="gora">{lewa_strona}<div class="prawa">'
             f'{html_naglowka(stan, wynik)}{html_graczy(stan, wynik)}'
-            f'<div class="szansa"><span>Szansa, że {imie} ugra {stan["deklaracja"]}</span>{procent}</div>'
+            f'<div class="szansa">{szansa_html}</div>'
             f'{html_obrazu(wykres_szansy(wartosci, wysokosc), "svg+xml", "wykres")}</div></div>'
             f'{html_lew(stan, wynik)}</div>')
 
