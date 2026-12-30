@@ -121,7 +121,7 @@ def policz(stan):
 
 
 def szansa(stan):
-    """Szansa ugrania deklaracji w procentach albo None, gdy zagrania przeczą zasadom"""
+    """Szansa ugrania deklaracji w procentach albo None, gdy zagrania przeczą zasadom lub są bardzo rzadkie"""
     dane = stan["lewy"], stan["rozgrywajacy"], stan["deklaracja"]
     random.seed(1)  # te same karty zawsze dają ten sam punkt wykresu
     try:
@@ -166,15 +166,22 @@ def podpisz(obraz, lewa, imiona):
     rysik = ImageDraw.Draw(maly)
     czcionka = ImageFont.truetype(str(CZCIONKA), 46)
     for g, karta in przypisz_graczy(karty).items():
-        x = karta[:, 0, 0].mean() * skala
-        y = karta[:, 0, 1].min() * skala - 40
-        if y < 40:  # nad kartą nie ma miejsca, więc podpis jest pod nią
-            y = karta[:, 0, 1].max() * skala + 40
-        tekst = f"{imiona[g]}  {ladna(lewa[g])}"
-        x1, y1, x2, y2 = rysik.textbbox((x, y), tekst, font=czcionka, anchor="mm")
-        przesun = max(14 - x1, 0) - max(x2 - maly.width + 14, 0)  # podpis nie wychodzi poza zdjęcie
-        rysik.rounded_rectangle((x1 - 12 + przesun, y1 - 8, x2 + 12 + przesun, y2 + 8), 12, fill="#f2c14e")
-        rysik.text((x + przesun, y), tekst, font=czcionka, anchor="mm", fill="#10291f")
+        x1, y1 = karta[:, 0].min(axis=0) * skala
+        x2, y2 = karta[:, 0].max(axis=0) * skala
+        tekst = f"{imiona[g]}\n{ladna(lewa[g])}"  # dwa wiersze, bo wąski podpis mieści się obok karty
+        lewo, gora, prawo, dol = rysik.multiline_textbbox((0, 0), tekst, font=czcionka, align="center")
+        szer, wys = prawo - lewo + 28, dol - gora + 24
+        if g == "A":  # nad kartą A leżą karty B i C, więc podpis jest obok, tam gdzie więcej miejsca
+            x = x2 + 20 if maly.width - x2 > x1 else x1 - 20 - szer
+            y = (y1 + y2 - wys) / 2
+        else:  # karty B i C leżą zwykle przy górnym brzegu, więc podpis jest pod nimi
+            x = (x1 + x2 - szer) / 2
+            x = min(x, x2 - szer) if g == "B" else max(x, x1)  # długie imię wystaje na zewnątrz, nie na kartę A
+            y = y2 + 20
+        x = min(max(x, 10), maly.width - szer - 10)  # podpis nie wychodzi poza zdjęcie
+        y = min(max(y, 10), maly.height - wys - 10)
+        rysik.rounded_rectangle((x, y, x + szer, y + wys), 12, fill="#f2c14e")
+        rysik.multiline_text((x + 14 - lewo, y + 12 - gora), tekst, font=czcionka, align="center", fill="#10291f")
     return maly
 
 
@@ -413,14 +420,14 @@ def tablica():
         adres, kod = kod_qr()
         lewa_strona = f'<div class="qr"><p>Telefon:</p>{html_obrazu(kod, "png")}<p>{adres}</p></div>'
     wartosci = [w for w in stan["szanse"] if w is not None]
-    procent = f"{wartosci[-1]:.0f}%" if wartosci else ""
+    procent = f"<b>{wartosci[-1]:.0f}%</b>" if wartosci else ""
     wysokosc = 2.6 if ile < 8 else 1.4  # na końcu wyniki zajmują więcej miejsca
     if len(wartosci) < ile:
-        procent = "brak: zagrania niezgodne z zasadami"
+        procent = '<span class="opis">brak, sprawdź karty</span>'
     imie = escape(stan["imiona"][stan["rozgrywajacy"]])
     st.html(f'<div class="ekran"><div class="gora">{lewa_strona}<div class="prawa">'
             f'{html_naglowka(stan, wynik)}{html_graczy(stan, wynik)}'
-            f'<div class="szansa"><span>Szansa, że {imie} ugra {stan["deklaracja"]}</span><b>{procent}</b></div>'
+            f'<div class="szansa"><span>Szansa, że {imie} ugra {stan["deklaracja"]}</span>{procent}</div>'
             f'{html_obrazu(wykres_szansy(wartosci, wysokosc), "svg+xml", "wykres")}</div></div>'
             f'{html_lew(stan, wynik)}</div>')
 
