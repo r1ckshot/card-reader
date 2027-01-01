@@ -400,19 +400,24 @@ def wykres_szansy(wartosci, wysokosc):
     ax.fill_between(lewy, wartosci, color="#f2c14e", alpha=0.18, linewidth=0)
     ax.plot(lewy, wartosci, "o-", color="#f2c14e", linewidth=3.5, markersize=10,
             markeredgecolor="#0f3d2e", markeredgewidth=2)
+    ax.axhline(0, color="white", alpha=0.3, linewidth=1, zorder=0)
+    punkt_na_procent = (72 * wysokosc - 28) / 150  # wysokość 1% na wykresie, w punktach jak rozmiar czcionki
     for i, w in enumerate(wartosci):
         ostatni = i == len(wartosci) - 1
-        spada = i > 0 and wartosci[i - 1] > w + 5
-        # po spadku linia przychodzi z góry z lewej, więc podpis jest przesunięty w prawo
-        ax.annotate(f"{w:.0f}%", (i + 1, w), xytext=(16 if spada else 0, 11), textcoords="offset points",
-                    ha="center", color="white" if ostatni else "#cfe3d8",
-                    fontsize=21 if ostatni else 15, fontweight="bold" if ostatni else "normal")
-    ax.set(xlim=(0.6, 8.5), ylim=(0, 130), xticks=range(1, 9), yticks=[0, 50, 100],
+        tekst, rozmiar = f"{w:.0f}%", 21 if ostatni else 15
+        # podpis stoi równo nad punktem; im bardziej stroma linia obok, tym wyżej, żeby jej nie dotykał
+        wzrost = max([0] + [s - w for s in wartosci[max(i - 1, 0):i + 2]]) * punkt_na_procent
+        pol_podpisu = rozmiar * (0.27 * len(tekst) + 0.25)
+        odstep = max(13, 7 + wzrost * pol_podpisu / 66)  # 66 punktów dzieli sąsiednie lewy
+        ax.annotate(tekst, (i + 1, w), xytext=(0, odstep), textcoords="offset points", ha="center",
+                    color="white" if ostatni else "#cfe3d8", fontsize=rozmiar,
+                    fontweight="bold" if ostatni else "normal")
+    # oś zaczyna się poniżej zera, żeby punkt 0% nie zasłaniał numeru lewy
+    ax.set(xlim=(0.5, 8.5), ylim=(-15, 135), xticks=range(1, 9), yticks=[0, 50, 100],
            yticklabels=["0%", "50%", "100%"])
-    ax.set_xlabel("lewa", color="#cfe3d8", fontsize=15)
+    ax.annotate("lewa", (0, 0), xycoords="axes fraction", xytext=(-4, -4), textcoords="offset points",
+                ha="right", va="top", color="#cfe3d8", fontsize=15)  # w wierszu numerów, więc wykres jest wyższy
     ax.tick_params(colors="#cfe3d8", labelsize=15, length=0)
-    ax.grid(axis="y", color="white", alpha=0.15)
-    ax.set_axisbelow(True)
     ax.spines[:].set_visible(False)
     for linia in ax.lines:
         linia.set_clip_on(False)  # punkt na 0% nie jest ucięty przez brzeg wykresu
